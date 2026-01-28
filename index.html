@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Safety & Diet App</title>
+    <link rel="stylesheet" href="styles.css">
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Splash Screen -->
+        <div class="screen active" id="splash-screen">
+            <div class="app-logo">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+            </div>
+            <h1 class="splash-title">Smart Food App</h1>
+            <p class="splash-subtitle">Food Safety & Diet Recommendations</p>
+            <div class="loading-dots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div class="screen login-screen" id="login-screen">
+            <div class="app-header">
+                <h1 class="header-title">Welcome Back</h1>
+                <p class="header-subtitle">Sign in to continue</p>
+            </div>
+            <div class="form-container">
+                <div id="login-message"></div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" id="user-name" placeholder="Enter your name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-input" id="user-email" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="user-password" placeholder="Create a password" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Sign Up / Login</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Home Screen -->
+        <div class="screen home-screen" id="home-screen">
+            <div class="app-header">
+                <h1 class="header-title">Food Analysis</h1>
+                <p class="header-subtitle" id="welcome-message">Enter food details for analysis</p>
+            </div>
+            <div class="form-container">
+                <form id="food-form">
+                    <div class="form-section">
+                        <h2 class="section-title">Food Information</h2>
+                        <div class="form-group">
+                            <label class="form-label">Food Name</label>
+                            <input type="text" class="form-input" id="food-name" placeholder="e.g., Paneer Butter Masala, Pizza, Dal" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Manufacturing Date</label>
+                            <input type="date" class="form-input" id="manufacturing-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="date" class="form-input" id="expiry-date" placeholder="Leave empty if not applicable">
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2 class="section-title">Storage & Goals</h2>
+                        <div class="form-group">
+                            <label class="form-label">Storage Type</label>
+                            <select class="form-input" id="storage-type" required>
+                                <option value="">Select storage type</option>
+                                <option value="open">Open / Room Temperature</option>
+                                <option value="refrigerated">Refrigerated</option>
+                                <option value="frozen">Frozen</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Your Health Goal</label>
+                            <select class="form-input" id="user-goal" required>
+                                <option value="">Select your goal</option>
+                                <option value="weight-loss">Weight Loss</option>
+                                <option value="weight-gain">Weight Gain</option>
+                                <option value="muscle-gain">Muscle Gain</option>
+                                <option value="diabetes-control">Diabetes Control</option>
+                                <option value="heart-health">Heart Health</option>
+                                <option value="general-fitness">General Fitness</option>
+                                <option value="healthy-living">Healthy Living</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Analyze Food</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="screen result-screen" id="result-screen">
+            <div class="result-header">
+                <button class="back-btn" onclick="showScreen('home-screen')">←</button>
+                <h1 class="header-title">Analysis Results</h1>
+                <p class="header-subtitle" id="result-food-name">Food Name</p>
+            </div>
+            <div class="result-container" id="result-content">
+                <!-- Results will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        let currentUser = null;
+        let currentFoodData = null;
+
+        // Food Database with Health Information
+        const foodDatabase = {
+            // High Sugar Foods
+            'cake': { sugar: 'high', oil: 'medium', calories: 'high', protein: 'low', type: 'dessert' },
+            'pastry': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'ice cream': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'chocolate': { sugar: 'high', oil: 'medium', calories: 'high', protein: 'low', type: 'dessert' },
+            'sweets': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'mithai': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'gulab jamun': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'jalebi': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+            'rasgulla': { sugar: 'high', oil: 'low', calories: 'medium', protein: 'medium', type: 'dessert' },
+            'barfi': { sugar: 'high', oil: 'high', calories: 'high', protein: 'low', type: 'dessert' },
+
+            // Fried & Oily Foods
+            'samose': { sugar: 'low', oil: 'high', calories: 'high', protein: 'medium', type: 'fried' },
+            'pakora': { sugar: 'low', oil: 'high', calories: 'high', protein: 'medium', type: 'fried' },
+            'fries': { sugar: 'low', oil: 'high', calories: 'high', protein: 'low', type: 'fried' },
+            'chips': { sugar: 'medium', oil: 'high', calories: 'high', protein: 'low', type: 'fried' },
+            'vada': { sugar: 'low', oil: 'high', calories: 'high', protein: 'medium', type: 'fried' },
+            'bhature': { sugar: 'low', oil: 'high', calories: 'high', protein: 'low', type: 'fried' },
+            'puri': { sugar: 'low', oil: 'high', calories: 'medium', protein: 'low', type: 'fried' },
+            'paratha': { sugar: 'low', oil: 'high', calories: 'medium', protein: 'low', type: 'fried' },
+
+            // Junk Food
+            'pizza': { sugar: 'medium', oil: 'high', calories: 'high', protein: 'medium', type: 'junk' },
+            'burger': { sugar: 'medium', oil: 'high', calories: 'high', protein: 'medium', type: 'junk' },
+            'noodles': { sugar: 'medium', oil: 'high', calories: 'high', protein: 'low', type: 'junk' },
+            'pasta': { sugar: 'medium', oil: 'medium', calories: 'medium', protein: 'low', type: 'junk' },
+            'momos': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'medium', type: 'junk' },
+            'spring roll': { sugar: 'medium', oil: 'high', calories: 'high', protein: 'low', type: 'junk' },
+
+            // Healthy Indian Foods
+            'dal': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'healthy' },
+            'roti': { sugar: 'low', oil: 'low', calories: 'low', protein: 'medium', type: 'healthy' },
+            'rice': { sugar: 'medium', oil: 'low', calories: 'medium', protein: 'low', type: 'healthy' },
+            'sabzi': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'healthy' },
+            'paneer': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'high', type: 'healthy' },
+            'curd': { sugar: 'low', oil: 'low', calories: 'low', protein: 'medium', type: 'healthy' },
+            'buttermilk': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'healthy' },
+            'idli': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'medium', type: 'healthy' },
+            'dosa': { sugar: 'medium', oil: 'medium', calories: 'medium', protein: 'medium', type: 'healthy' },
+            'upma': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'low', type: 'healthy' },
+            'poha': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'healthy' },
+            'khichdi': { sugar: 'low', oil: 'low', calories: 'low', protein: 'medium', type: 'healthy' },
+
+            // Protein-Rich Foods
+            'egg': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'high', type: 'protein' },
+            'chicken': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'high', type: 'protein' },
+            'fish': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'protein' },
+            'tofu': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'protein' },
+            'soy chunks': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'protein' },
+            'sprouts': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'protein' },
+
+            // Fruits & Vegetables
+            'apple': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'low', type: 'fruit' },
+            'banana': { sugar: 'medium', oil: 'low', calories: 'medium', protein: 'low', type: 'fruit' },
+            'orange': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'low', type: 'fruit' },
+            'mango': { sugar: 'high', oil: 'low', calories: 'medium', protein: 'low', type: 'fruit' },
+            'grapes': { sugar: 'high', oil: 'low', calories: 'low', protein: 'low', type: 'fruit' },
+            'vegetable': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'vegetable' },
+            'salad': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'vegetable' },
+
+            // Grains & Cereals
+            'oats': { sugar: 'low', oil: 'low', calories: 'medium', protein: 'medium', type: 'grain' },
+            'quinoa': { sugar: 'low', oil: 'low', calories: 'medium', protein: 'high', type: 'grain' },
+            'brown rice': { sugar: 'low', oil: 'low', calories: 'medium', protein: 'medium', type: 'grain' },
+            'whole wheat': { sugar: 'low', oil: 'low', calories: 'medium', protein: 'medium', type: 'grain' },
+
+            // International Foods
+            'sushi': { sugar: 'low', oil: 'low', calories: 'low', protein: 'high', type: 'protein' },
+            'tacos': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'medium', type: 'mixed' },
+            'sandwich': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'medium', type: 'mixed' },
+            'salad bowl': { sugar: 'low', oil: 'low', calories: 'low', protein: 'medium', type: 'healthy' },
+            'smoothie': { sugar: 'medium', oil: 'low', calories: 'medium', protein: 'low', type: 'mixed' },
+            'soup': { sugar: 'low', oil: 'low', calories: 'low', protein: 'low', type: 'healthy' },
+            'stir fry': { sugar: 'low', oil: 'medium', calories: 'medium', protein: 'medium', type: 'mixed' },
+
+            // Beverages
+            'coke': { sugar: 'high', oil: 'low', calories: 'high', protein: 'low', type: 'beverage' },
+            'pepsi': { sugar: 'high', oil: 'low', calories: 'high', protein: 'low', type: 'beverage' },
+            'juice': { sugar: 'high', oil: 'low', calories: 'medium', protein: 'low', type: 'beverage' },
+            'tea': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'low', type: 'beverage' },
+            'coffee': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'low', type: 'beverage' },
+            'milk': { sugar: 'medium', oil: 'low', calories: 'medium', protein: 'medium', type: 'beverage' },
+
+            // Dairy Products
+            'cheese': { sugar: 'low', oil: 'high', calories: 'high', protein: 'high', type: 'dairy' },
+            'butter': { sugar: 'low', oil: 'high', calories: 'high', protein: 'low', type: 'dairy' },
+            'ghee': { sugar: 'low', oil: 'high', calories: 'high', protein: 'low', type: 'dairy' },
+            'yogurt': { sugar: 'medium', oil: 'low', calories: 'low', protein: 'medium', type: 'dairy' },
+
+            // Nuts & Seeds
+            'almonds': { sugar: 'low', oil: 'medium', calories: 'high', protein: 'medium', type: 'nuts' },
+            'walnuts': { sugar: 'low', oil: 'high', calories: 'high', protein: 'medium', type: 'nuts' },
+            'cashews': { sugar: 'low', oil: 'high', calories: 'high', protein: 'medium', type: 'nuts' },
+            'peanuts': { sugar: 'low', oil: 'high', calories: 'high', protein: 'high', type: 'nuts' }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date as minimum for date inputs
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('manufacturing-date').min = today;
+            
+            // Splash screen auto-redirect
+            setTimeout(() => {
+                showScreen('login-screen');
+            }, 2500);
+
+            // Setup form handlers
+            setupLoginForm();
+            setupFoodForm();
+        });
+
+        // Screen Navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Login Form Handler
+        function setupLoginForm() {
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('user-name').value.trim();
+                const email = document.getElementById('user-email').value.trim();
+                const password = document.getElementById('user-password').value;
+
+                // Store user data
+                currentUser = { name, email };
+                
+                // Update welcome message
+                document.getElementById('welcome-message').textContent = 
+                    `Hello, ${name}! Enter food details for analysis`;
+
+                // Show success and navigate
+                showScreen('home-screen');
+            });
+        }
+
+        // Food Form Handler
+        function setupFoodForm() {
+            document.getElementById('food-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const foodName = document.getElementById('food-name').value.trim().toLowerCase();
+                const manufacturingDate = new Date(document.getElementById('manufacturing-date').value);
+                const expiryDateInput = document.getElementById('expiry-date').value;
+                const expiryDate = expiryDateInput ? new Date(expiryDateInput) : null;
+                const storageType = document.getElementById('storage-type').value;
+                const userGoal = document.getElementById('user-goal').value;
+
+                // Store food data
+                currentFoodData = {
+                    name: foodName,
+                    manufacturingDate,
+                    expiryDate,
+                    storageType,
+                    userGoal
+                };
+
+                // Analyze food
+                analyzeFood(currentFoodData);
+            });
+        }
+
+        // Main Analysis Function
+        function analyzeFood(data) {
+            const foodInfo = findFoodInfo(data.name);
+            const safetyAnalysis = analyzeSafety(data);
+            const goalAnalysis = analyzeGoalCompatibility(foodInfo, data.userGoal);
+
+            // Update result header
+            const displayName = data.name.charAt(0).toUpperCase() + data.name.slice(1);
+            document.getElementById('result-food-name').textContent = displayName;
+
+            // Generate results HTML
+            const resultsHTML = generateResultsHTML(
+                safetyAnalysis,
+                goalAnalysis,
+                foodInfo,
+                data
+            );
+
+            // Display results
+            document.getElementById('result-content').innerHTML = resultsHTML;
+            showScreen('result-screen');
+        }
+
+        // Find Food Information
+        function findFoodInfo(foodName) {
+            const foodKeys = Object.keys(foodDatabase);
+            
+            // Try exact match first
+            if (foodDatabase[foodName]) {
+                return foodDatabase[foodName];
+            }
+
+            // Try partial match
+            for (let key of foodKeys) {
+                if (foodName.includes(key) || key.includes(foodName)) {
+                    return foodDatabase[key];
+                }
+            }
+
+            // Default to moderate values for unknown foods
+            return {
+                sugar: 'medium',
+                oil: 'medium',
+                calories: 'medium',
+                protein: 'medium',
+                type: 'unknown'
+            };
+        }
+
+        // Analyze Food Safety
+        function analyzeSafety(data) {
+            const today = new Date();
+            const mfgDate = data.manufacturingDate;
+            const expiryDate = data.expiryDate;
+
+            // Case 1: No expiry date provided
+            if (!expiryDate) {
+                if (isSameDay(mfgDate, today)) {
+                    return {
+                        status: 'safe',
+                        title: 'Safe & Fresh',
+                        message: 'Food is manufactured today and safe to consume. No expiry date provided.',
+                        icon: '✓'
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        title: 'Consume Soon',
+                        message: 'Food was manufactured on ' + formatDate(mfgDate) + '. Consume soon for best quality.',
+                        icon: '⚠'
+                    };
+                }
+            }
+
+            // Case 2: Expiry date provided
+            if (expiryDate < today) {
+                return {
+                    status: 'unsafe',
+                    title: 'Expired',
+                    message: 'This food has expired on ' + formatDate(expiryDate) + '. Do not consume.',
+                    icon: '✗'
+                };
+            }
+
+            const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+            
+            if (daysUntilExpiry <= 3) {
+                return {
+                    status: 'warning',
+                    title: 'Near Expiry',
+                    message: 'Food will expire in ' + daysUntilExpiry + ' day(s). Consume soon.',
+                    icon: '⚠'
+                };
+            }
+
+            // Consider storage impact for Indian climate
+            if (data.storageType === 'open' && daysUntilExpiry > 30) {
+                return {
+                    status: 'warning',
+                    title: 'Storage Warning',
+                    message: 'Food kept at room temperature may spoil faster due to Indian climate. Refrigerate if possible.',
+                    icon: '⚠'
+                };
+            }
+
+            return {
+                status: 'safe',
+                title: 'Safe & Fresh',
+                message: 'Food is fresh and safe to consume. Expires in ' + daysUntilExpiry + ' days.',
+                icon: '✓'
+            };
+        }
+
+        // Analyze Goal Compatibility
+        function analyzeGoalCompatibility(foodInfo, goal) {
+            const isCompatible = checkCompatibility(foodInfo, goal);
+            
+            const compatibilityDetails = {
+                'weight-loss': {
+                    avoid: ['high sugar', 'high oil', 'high calories', 'dessert', 'fried', 'junk'],
+                    prefer: ['low sugar', 'low oil', 'low calories', 'high protein', 'healthy', 'vegetable', 'fruit'],
+                    reason: 'Weight loss requires calorie deficit and avoiding high-sugar, high-oil foods'
+                },
+                'weight-gain': {
+                    avoid: ['low calories'],
+                    prefer: ['high calories', 'high protein', 'healthy', 'nuts', 'dairy'],
+                    reason: 'Weight gain requires healthy calorie surplus with protein'
+                },
+                'muscle-gain': {
+                    avoid: ['low protein', 'high sugar', 'junk'],
+                    prefer: ['high protein', 'medium calories', 'healthy'],
+                    reason: 'Muscle gain requires high protein intake and quality nutrition'
+                },
+                'diabetes-control': {
+                    avoid: ['high sugar', 'high calories', 'dessert', 'beverage'],
+                    prefer: ['low sugar', 'low calories', 'high protein', 'healthy', 'vegetable'],
+                    reason: 'Diabetes control requires managing blood sugar levels'
+                },
+                'heart-health': {
+                    avoid: ['high oil', 'high cholesterol', 'fried', 'junk'],
+                    prefer: ['low oil', 'low calories', 'high protein', 'healthy'],
+                    reason: 'Heart health requires limiting saturated fats and cholesterol'
+                },
+                'general-fitness': {
+                    avoid: ['high sugar', 'high oil', 'junk'],
+                    prefer: ['balanced', 'healthy', 'protein'],
+                    reason: 'General fitness requires balanced nutrition'
+                },
+                'healthy-living': {
+                    avoid: ['high sugar', 'high oil', 'junk', 'processed'],
+                    prefer: ['healthy', 'natural', 'vegetable', 'fruit'],
+                    reason: 'Healthy living focuses on nutritious, whole foods'
+                }
+            };
+
+            const goalConfig = compatibilityDetails[goal];
+            let compatible = true;
+            let reasons = [];
+
+            // Check for avoid factors
+            for (let avoid of goalConfig.avoid) {
+                if (hasAttribute(foodInfo, avoid)) {
+                    compatible = false;
+                    reasons.push(`High in ${avoid.split(' ')[1] || avoid}`);
+                }
+            }
+
+            // Check for prefer factors
+            const hasPreferred = goalConfig.prefer.some(pref => hasAttribute(foodInfo, pref));
+
+            return {
+                compatible: compatible,
+                hasPreferred: hasPreferred,
+                goal: goal,
+                reasons: reasons,
+                config: goalConfig
+            };
+        }
+
+        // Check Compatibility
+        function checkCompatibility(foodInfo, goal) {
+            if (['weight-loss', 'diabetes-control'].includes(goal)) {
+                if (foodInfo.sugar === 'high' || foodInfo.oil === 'high') {
+                    return false;
+                }
+            }
+            if (goal === 'muscle-gain' && foodInfo.protein === 'low') {
+                return false;
+            }
+            if (goal === 'heart-health' && foodInfo.oil === 'high') {
+                return false;
+            }
+            if (goal === 'weight-loss' && foodInfo.calories === 'high') {
+                return false;
+            }
+            return true;
+        }
+
+        // Check Food Attribute
+        function hasAttribute(foodInfo, attribute) {
+            if (foodInfo.type === attribute) return true;
+            if (foodInfo.sugar === attribute || foodInfo.oil === attribute || 
+                foodInfo.calories === attribute || foodInfo.protein === attribute) return true;
+            return false;
+        }
+
+        // Generate Results HTML
+        function generateResultsHTML(safetyAnalysis, goalAnalysis, foodInfo, data) {
+            const goalCompatibleClass = goalAnalysis.compatible ? 'goal-compatible' : 'goal-incompatible';
+            const goalStatusText = goalAnalysis.compatible ? '✓ Recommended' : '✗ Not Recommended';
+            const goalStatusBadge = goalAnalysis.compatible ? 'Matches Your Goal' : 'Does Not Match Your Goal';
+
+            let html = '';
+
+            // Safety Status Card
+            html += `
+                <div class="status-card status-${safetyAnalysis.status}">
+                    <div class="status-title">
+                        <div class="status-icon">${safetyAnalysis.icon}</div>
+                        ${safetyAnalysis.title}
+                    </div>
+                    <div class="status-text">${safetyAnalysis.message}</div>
+                </div>
+            `;
+
+            // Goal Compatibility Card
+            html += `
+                <div class="status-card ${goalCompatibleClass}">
+                    <span class="goal-badge">${goalStatusBadge}</span>
+                    <div class="status-title">${goalStatusText}</div>
+                    <div class="status-text">
+                        <strong>Why:</strong> ${goalAnalysis.config.reason}<br><br>
+                        ${goalAnalysis.compatible ? 
+                            'This food aligns well with your health goal.' : 
+                            'This food does not align with your health goal. ' + 
+                            (goalAnalysis.reasons.length > 0 ? 'Reasons: ' + goalAnalysis.reasons.join(', ') : '')}
+                    </div>
+                </div>
+            `;
+
+            // Health Impact Summary
+            html += `
+                <div class="info-card">
+                    <div class="card-title">📊 Health Impact Summary</div>
+                    <div class="card-content">
+                        <ul>
+                            <li><strong>Sugar:</strong> ${capitalizeFirst(foodInfo.sugar)}</li>
+                            <li><strong>Oil/Fat:</strong> ${capitalizeFirst(foodInfo.oil)}</li>
+                            <li><strong>Calories:</strong> ${capitalizeFirst(foodInfo.calories)}</li>
+                            <li><strong>Protein:</strong> ${capitalizeFirst(foodInfo.protein)}</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+
+            // Why It's Good or Bad
+            const goodBadText = generateGoodBadText(foodInfo, goalAnalysis);
+            html += `
+                <div class="info-card">
+                    <div class="card-title">${goodBadText.title}</div>
+                    <div class="card-content">
+                        ${goodBadText.content}
+                    </div>
+                </div>
+            `;
+
+            // Advantages & Disadvantages
+            const advantages = generateAdvantages(foodInfo, goalAnalysis);
+            const disadvantages = generateDisadvantages(foodInfo, goalAnalysis);
+
+            html += `
+                <div class="info-card">
+                    <div class="card-title">✅ Advantages</div>
+                    <div class="card-content">
+                        ${advantages.length > 0 ? 
+                            advantages.map(adv => `<li>${adv}</li>`).join('') : 
+                            '<li>No significant advantages for this food based on your goal</li>'}
+                    </div>
+                </div>
+            `;
+
+            html += `
+                <div class="info-card">
+                    <div class="card-title">⚠️ Disadvantages</div>
+                    <div class="card-content">
+                        ${disadvantages.length > 0 ? 
+                            disadvantages.map(dis => `<li>${dis}</li>`).join('') : 
+                            '<li>No significant disadvantages when consumed in moderation</li>'}
+                    </div>
+                </div>
+            `;
+
+            // Healthy Alternatives
+            const alternatives = generateAlternatives(foodInfo, goalAnalysis);
+            html += `
+                <div class="info-card">
+                    <div class="card-title">🍎 Healthy Alternatives</div>
+                    <div class="card-content">
+                        ${alternatives.map(alt => `<div class="alternative-item">${alt}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Diet Tips
+            const tips = generateTips(foodInfo, goalAnalysis);
+            html += `
+                <div class="info-card">
+                    <div class="card-title">💡 Diet Tips</div>
+                    <div class="card-content">
+                        ${tips.map(tip => `<div class="tip-item">${tip}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Final Summary
+            html += `
+                <div class="info-card">
+                    <div class="card-title">📝 Final Summary</div>
+                    <div class="card-content">
+                        <strong>Food Safety:</strong> ${safetyAnalysis.message}<br><br>
+                        <strong>Goal Compatibility:</strong> ${goalAnalysis.compatible ? 
+                            'This food is suitable for your ' + formatGoal(goalAnalysis.goal) + ' goal.' : 
+                            'This food is not suitable for your ' + formatGoal(goalAnalysis.goal) + ' goal.'}<br><br>
+                        <strong>Recommendation:</strong> ${generateRecommendation(foodInfo, goalAnalysis, safetyAnalysis)}
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        // Generate Good/Bad Text
+        function generateGoodBadText(foodInfo, goalAnalysis) {
+            if (goalAnalysis.compatible) {
+                return {
+                    title: '👍 Why This Food is Good',
+                    content: generateGoodPoints(foodInfo, goalAnalysis)
+                };
+            } else {
+                return {
+                    title: '👎 Why This Food is Not Recommended',
+                    content: generateBadPoints(foodInfo, goalAnalysis)
+                };
+            }
+        }
+
+        // Generate Good Points
+        function generateGoodPoints(foodInfo, goalAnalysis) {
+            let points = [];
+            
+            if (foodInfo.protein === 'high') {
+                points.push('High protein content helps with muscle building and repair');
+            }
+            if (foodInfo.sugar === 'low' && ['diabetes-control', 'weight-loss'].includes(goalAnalysis.goal)) {
+                points.push('Low sugar content helps maintain stable blood sugar levels');
+            }
+            if (foodInfo.oil === 'low' && ['heart-health', 'weight-loss'].includes(goalAnalysis.goal)) {
+                points.push('Low oil content supports heart health and weight management');
+            }
+            if (foodInfo.calories === 'low' && goalAnalysis.goal === 'weight-loss') {
+                points.push('Low calorie content supports weight loss goals');
+            }
+            if (foodInfo.type === 'healthy' || foodInfo.type === 'vegetable' || foodInfo.type === 'fruit') {
+                points.push('Natural and nutritious food choice');
+            }
+            
+            if (points.length === 0) {
+                points.push('This food can be part of a balanced diet when consumed in moderation');
+            }
+            
+            return points.map(p => `<li>${p}</li>`).join('');
+        }
+
+        // Generate Bad Points
+        function generateBadPoints(foodInfo, goalAnalysis) {
+            let points = [];
+            
+            if (foodInfo.sugar === 'high') {
+                points.push('High sugar content can spike blood sugar levels');
+                if (goalAnalysis.goal === 'weight-loss') {
+                    points.push('Excess sugar can lead to weight gain');
+                }
+            }
+            if (foodInfo.oil === 'high') {
+                points.push('High oil content increases calorie density');
+                if (goalAnalysis.goal === 'heart-health') {
+                    points.push('High fat content may affect heart health');
+                }
+            }
+            if (foodInfo.calories === 'high' && goalAnalysis.goal === 'weight-loss') {
+                points.push('High calorie content may hinder weight loss progress');
+            }
+            if (foodInfo.protein === 'low' && goalAnalysis.goal === 'muscle-gain') {
+                points.push('Low protein content does not support muscle building');
+            }
+            if (['junk', 'fried', 'dessert'].includes(foodInfo.type)) {
+                points.push('Processed food with minimal nutritional value');
+                points.push('May contain unhealthy additives and preservatives');
+            }
+            
+            return points.map(p => `<li>${p}</li>`).join('');
+        }
+
+        // Generate Advantages
+        function generateAdvantages(foodInfo, goalAnalysis) {
+            let advantages = [];
+            
+            if (foodInfo.protein === 'high') {
+                advantages.push('Rich in protein for muscle health');
+            }
+            if (['fruit', 'vegetable'].includes(foodInfo.type)) {
+                advantages.push('Contains essential vitamins and minerals');
+            }
+            if (foodInfo.type === 'healthy') {
+                advantages.push('Nutritious and wholesome food');
+            }
+            if (foodInfo.oil === 'low') {
+                advantages.push('Low fat content');
+            }
+            if (foodInfo.sugar === 'low') {
+                advantages.push('Low sugar content');
+            }
+            if (foodInfo.calories === 'low') {
+                advantages.push('Low calorie food');
+            }
+            
+            if (advantages.length === 0) {
+                advantages.push('Can be enjoyed occasionally as part of balanced diet');
+            }
+            
+            return advantages;
+        }
+
+        // Generate Disadvantages
+        function generateDisadvantages(foodInfo, goalAnalysis) {
+            let disadvantages = [];
+            
+            if (foodInfo.sugar === 'high') {
+                disadvantages.push('High sugar content');
+            }
+            if (foodInfo.oil === 'high') {
+                disadvantages.push('High fat content');
+            }
+            if (foodInfo.calories === 'high') {
+                disadvantages.push('High calorie density');
+            }
+            if (['junk', 'fried', 'dessert'].includes(foodInfo.type)) {
+                disadvantages.push('Processed food with low nutritional value');
+            }
+            if (foodInfo.protein === 'low' && goalAnalysis.goal === 'muscle-gain') {
+                disadvantages.push('Insufficient protein for muscle growth');
+            }
+            
+            return disadvantages;
+        }
+
+        // Generate Alternatives
+        function generateAlternatives(foodInfo, goalAnalysis) {
+            const alternatives = [
+                'Fresh fruits like apple, orange, or banana',
+                'Vegetable salad with lemon dressing',
+                'Sprouts moong salad',
+                'Oats with milk and fruits',
+                'Dal with roti',
+                'Paneer curry with less oil',
+                'Grilled chicken or fish',
+                'Egg white omelette',
+                'Buttermilk or curd',
+                'Brown rice with vegetables'
+            ];
+
+            // Customize based on goal
+            if (goalAnalysis.goal === 'muscle-gain') {
+                alternatives.unshift('Chicken breast grilled', 'Fish curry', 'Egg whites', 'Soy chunks curry');
+            }
+            if (goalAnalysis.goal === 'weight-loss') {
+                alternatives.unshift('Clear vegetable soup', 'Moong dal soup', 'Cucumber salad');
+            }
+            if (goalAnalysis.goal === 'diabetes-control') {
+                alternatives.unshift('Bitter gourd vegetable', 'Fenugreek leaves', 'Sprouted grains');
+            }
+
+            // Remove duplicates and return first 6
+            return [...new Set(alternatives)].slice(0, 6);
+        }
+
+        // Generate Tips
+        function generateTips(foodInfo, goalAnalysis) {
+            let tips = [];
+            
+            // General Indian diet tips
+            tips.push('Include more seasonal vegetables in your diet');
+            tips.push('Use mustard oil or olive oil for cooking');
+            tips.push('Drink 3-4 liters of water daily');
+            
+            // Goal-specific tips
+            if (goalAnalysis.goal === 'weight-loss') {
+                tips.push('Eat smaller portions more frequently');
+                tips.push('Avoid eating after 8 PM');
+                tips.push('Include 30 minutes of exercise daily');
+            }
+            if (goalAnalysis.goal === 'muscle-gain') {
+                tips.push('Consume protein within 30 minutes of workout');
+                tips.push('Eat protein-rich foods with every meal');
+                tips.push('Include strength training in your routine');
+            }
+            if (goalAnalysis.goal === 'diabetes-control') {
+                tips.push('Monitor blood sugar levels regularly');
+                tips.push('Walk for 15 minutes after meals');
+                tips.push('Choose whole grains over refined grains');
+            }
+            if (goalAnalysis.goal === 'heart-health') {
+                tips.push('Limit salt intake in your diet');
+                tips.push('Include omega-3 rich foods');
+                tips.push('Practice stress management techniques');
+            }
+            
+            // Storage tips
+            tips.push('Store food properly to maintain freshness');
+            tips.push('Refrigerate perishable items promptly');
+            
+            return tips;
+        }
+
+        // Generate Final Recommendation
+        function generateRecommendation(foodInfo, goalAnalysis, safetyAnalysis) {
+            let recommendation = '';
+            
+            // Safety first
+            if (safetyAnalysis.status === 'unsafe') {
+                return 'Do not consume this food as it has expired.';
+            }
+            
+            if (safetyAnalysis.status === 'warning') {
+                recommendation += 'Consume this food soon. ';
+            }
+            
+            // Goal compatibility
+            if (goalAnalysis.compatible) {
+                recommendation += 'This food is suitable for your ' + formatGoal(goalAnalysis.goal) + ' goal. ';
+                if (foodInfo.type === 'healthy') {
+                    recommendation += 'It is a nutritious choice that supports your health objectives.';
+                } else {
+                    recommendation += 'Enjoy it in moderation as part of a balanced diet.';
+                }
+            } else {
+                recommendation += 'This food is not recommended for your ' + formatGoal(goalAnalysis.goal) + ' goal. ';
+                recommendation += 'Choose healthier alternatives like fruits, vegetables, sprouts, or lean proteins. ';
+                recommendation += 'If you must consume it, eat in small portions and infrequently.';
+            }
+            
+            return recommendation;
+        }
+
+        // Utility Functions
+        function isSameDay(date1, date2) {
+            return date1.getFullYear() === date2.getFullYear() &&
+                   date1.getMonth() === date2.getMonth() &&
+                   date1.getDate() === date2.getDate();
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('en-IN', { 
+                day: 'numeric', 
+                month: 'short', 
+                year: 'numeric' 
+            });
+        }
+
+        function capitalizeFirst(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function formatGoal(goal) {
+            const goalNames = {
+                'weight-loss': 'weight loss',
+                'weight-gain': 'weight gain',
+                'muscle-gain': 'muscle gain',
+                'diabetes-control': 'diabetes control',
+                'heart-health': 'heart health',
+                'general-fitness': 'general fitness',
+                'healthy-living': 'healthy living'
+            };
+            return goalNames[goal] || goal;
+        }
+    </script>
+</body>
+</html>
